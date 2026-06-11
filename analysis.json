@@ -1,0 +1,83 @@
+{
+  "feature_name": "Image to PDF Conversion",
+  "feature_description": "The ability to upload JPG images, convert them to PDF format, and download the resulting PDF file using the ilovepdf service.",
+  
+  "workflow": [
+    "Navigate to the JPG to PDF converter page",
+    "Verify the page heading is visible",
+    "Select JPG image files for conversion",
+    "Upload a specific JPG image file",
+    "Wait for the convert button to become visible",
+    "Click the convert button to start the process",
+    "Verify that the conversion success message is displayed",
+    "Initiate download of the converted PDF file"
+  ],
+
+  "required_components": [
+    {
+      "type": "page",
+      "name": "ImageToPdfPage",
+      "purpose": "Encapsulate locators and actions related to the JPG to PDF conversion workflow"
+    },
+    {
+      "type": "test",
+      "name": "test_convert_jpg_to_pdf",
+      "purpose": "Validate the end-to-end flow of uploading a JPG image, converting it to PDF, and downloading the result"
+    },
+    {
+      "type": "test_data",
+      "name": "image_to_pdf_data",
+      "purpose": "Store constants such as file names, URLs, and expected text values used in the conversion process"
+    }
+  ],
+
+  "page_objects": [
+    {
+      "name": "ImageToPdfPage",
+      "responsibilities": [
+        "Navigate to the JPG to PDF converter page",
+        "Upload a JPG image file",
+        "Click the convert button",
+        "Verify success message after conversion",
+        "Initiate download of the converted PDF"
+      ]
+    }
+  ],
+
+  "tests": [
+    {
+      "name": "test_convert_jpg_to_pdf",
+      "type": "ui",
+      "objective": "Ensure that a JPG image can be successfully uploaded, converted to PDF, and downloaded using the ilovepdf service"
+    }
+  ],
+
+  "test_data": [
+    {
+      "name": "image_to_pdf_data",
+      "description": "Contains file name 'IMG20260606090434.jpg' and expected page headings for validation"
+    }
+  ],
+
+  "assertions": [
+    {
+      "name": "verify_page_heading",
+      "description": "Confirm that the heading 'JPG to PDF' is visible on the conversion page"
+    },
+    {
+      "name": "verify_convert_button_visible",
+      "description": "Ensure the 'Convert to PDF' button becomes visible after file selection"
+    },
+    {
+      "name": "verify_conversion_success_message",
+      "description": "Validate that the success message 'The images have been' appears after conversion"
+    }
+  ],
+
+  "improvements": [
+    "Add more robust error handling for file upload failures or download issues",
+    "Implement parameterized tests to support multiple JPG files and verify batch conversions",
+    "Include timeout configurations for download initiation and completion in test data",
+    "Integrate logging for better traceability during debugging"
+  ]
+}

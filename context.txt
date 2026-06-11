@@ -1,0 +1,75 @@
+# Project Context: AI-Assisted Test Automation Generator
+
+This project is an AI-driven test automation generation pipeline. It automatically converts raw, low-level browser action recordings (captured via Playwright Codegen) into a structured, production-ready Page Object Model (POM) test automation framework powered by Pytest, Playwright, and Allure.
+
+The pipeline utilizes a local Large Language Model (specifically Ollama running `qwen3-coder` or similar models) to analyze, structure, and generate clean, maintainable, and standard-compliant automation code.
+
+---
+
+## Directory Structure
+
+```text
+ai_test_case/
+├── README.md               # Design rules & guidelines serving as prompt context
+├── analyzer.py             # Script to analyze recorded_script.py using LLM
+├── analysis.json           # JSON output from analyzer.py summarizing features & workflow
+├── genrator.py             # Script that calls the LLM to generate the final code files
+├── llm_output.json         # Raw JSON response from the generator containing file paths & code
+├── recorded_script.py      # Raw input recording from Playwright Codegen
+├── generated_project/      # Output directory containing the generated, runnable test framework
+│   ├── conftest.py         # Pytest fixtures setting up browser and page instances
+│   ├── pytest.ini          # Pytest configurations & Allure reporting parameters
+│   ├── requirements.txt    # Python dependencies for the generated project
+│   ├── README.md           # Instructions for running the generated tests
+│   ├── pages/              # Page Object classes (containing locators & actions only)
+│   │   ├── __init__.py
+│   │   └── image_to_pdf_page.py
+│   ├── test_data/          # Constants, URLs, and static data inputs
+│   │   ├── __init__.py
+│   │   └── image_to_pdf_data.py
+│   └── tests/              # Pytest files containing assertions & Allure annotations
+│       ├── __init__.py
+│       └── test_image_to_pdf.py
+```
+
+---
+
+## Detailed Components
+
+### 1. Raw Playwright Recording (`recorded_script.py`)
+This file is the primary input containing a raw script generated via Playwright. It represents a sequential series of low-level commands (e.g., `.click()`, `.goto()`, `.set_input_files()`) and raw selector paths representing a manual QA flow (e.g., converting a JPG image to PDF using `ilovepdf.com`).
+
+### 2. Framework Guidelines Context (`README.md` in the root)
+This file defines the high-level design guidelines, standard architecture patterns, folder structures, performance optimizations, and debugging methodologies. It acts as reference context appended to the LLM prompt to instruct it on the expected architecture of a professional QA framework.
+
+### 3. Analyzer (`analyzer.py` -> `analysis.json`)
+The analyzer reads `recorded_script.py` and `README.md`, constructs a detailed prompt, and queries the local Ollama instance (`http://localhost:11434/api/generate`). It extracts:
+* **Feature Name and Description**: High-level functionality representation.
+* **Workflow**: Step-by-step business action sequence.
+* **Required Components**: Needed Page Objects, tests, and data files.
+* **Page Object specifications**: Methods and responsibilities.
+* **Asserts and Test Data**: Key validations and constants.
+* **Improvements**: Areas for optimization.
+The result is written to [analysis.json](file:///e:/projects/satorixr/ai_test_case/analysis.json).
+
+### 4. Generator (`genrator.py` -> `llm_output.json` & `generated_project/`)
+The generator feeds [analysis.json](file:///e:/projects/satorixr/ai_test_case/analysis.json) and [recorded_script.py](file:///e:/projects/satorixr/ai_test_case/recorded_script.py) to Ollama, enforcing code generation rules:
+* Strictly separate UI actions from assertions (no `assert` in Page Objects; tests must hold assertions).
+* Map recorded locator clicks/inputs into business action methods (e.g., `upload_image()`, `convert_to_pdf()`).
+* Extract hardcoded values to `test_data/`.
+* Integrate Allure annotations and steps (e.g., `@allure.feature()`, `allure.step()`).
+The raw output is saved in [llm_output.json](file:///e:/projects/satorixr/ai_test_case/llm_output.json), which is then parsed by `genrator.py` to create the final workspace under `generated_project/`.
+
+### 5. Final Output (`generated_project/`)
+A fully-functioning, clean repository including:
+* **POM Classes**: In `pages/`, containing clean, structured locators and business helper methods.
+* **Test Modules**: In `tests/`, implementing actual assertions and importing data parameters.
+* **Setup Files**: Includes standard dependencies (`requirements.txt`), Pytest markers/configuration (`pytest.ini`), and fixtures (`conftest.py`).
+
+---
+
+## Core Architecture Principles Enforced
+* **Separation of Concerns**: UI Page Objects handle interaction details; Pytest tests handle execution logic, assertions, and reporting.
+* **DRY Test Data**: Reusable URLs, paths, and expected message strings are defined in a central configuration module.
+* **Allure Reporting Integration**: Major workflows and operations are wrapped in `allure.step()` blocks to ensure clear reporting out-of-the-box.
+* **Modular Page Objects**: Low-level selectors and API endpoints are mapped directly to self-documenting method names.

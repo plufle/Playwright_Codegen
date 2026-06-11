@@ -1,0 +1,56 @@
+{
+  "project_name": "image_to_pdf_conversion",
+  "folders": [
+    "pages",
+    "tests",
+    "test_data"
+  ],
+  "dependencies": [
+    "pytest",
+    "playwright",
+    "pytest-playwright",
+    "allure-pytest"
+  ],
+  "files": [
+    {
+      "path": "pages/__init__.py",
+      "content": ""
+    },
+    {
+      "path": "tests/__init__.py",
+      "content": ""
+    },
+    {
+      "path": "test_data/__init__.py",
+      "content": ""
+    },
+    {
+      "path": "pages/image_to_pdf_page.py",
+      "content": "from playwright.sync_api import Page\nimport allure\n\nclass ImageToPdfPage:\n    def __init__(self, page: Page):\n        self.page = page\n        \n        # Locators\n        self.page_heading = page.get_by_role(\"heading\", name=\"JPG to PDF\")\n        self.select_images_link = page.get_by_role(\"link\", name=\"Select JPG images\")\n        self.convert_button = page.get_by_role(\"button\", name=\"Convert to PDF\")\n        self.success_message = page.get_by_role(\"heading\", name=\"The images have been\")\n\n    def navigate_to_converter(self):\n        \"\"\"Navigate to the JPG to PDF converter page.\"\"\"\n        self.page.goto(\"https://www.ilovepdf.com/jpg_to_pdf\")\n\n    @allure.step(\"Upload JPG image file\")\n    def upload_image(self, file_path: str):\n        \"\"\"Upload a JPG image file for conversion.\"\"\"\n        self.select_images_link.click()\n        self.select_images_link.set_input_files(file_path)\n\n    @allure.step(\"Click convert button\")\n    def convert_to_pdf(self):\n        \"\"\"Click the convert button to start PDF conversion.\"\"\"\n        self.convert_button.click()\n\n    @allure.step(\"Verify conversion success message\")\n    def verify_conversion_success(self):\n        \"\"\"Verify that the success message is displayed after conversion.\"\"\"\n        return self.success_message.is_visible()\n"
+    },
+    {
+      "path": "test_data/image_to_pdf_data.py",
+      "content": "TEST_IMAGE = \"IMG20260606090434.jpg\"\nEXPECTED_PAGE_HEADING = \"JPG to PDF\"\nEXPECTED_SUCCESS_MESSAGE = \"The images have been\"\nBASE_URL = \"https://www.ilovepdf.com/jpg_to_pdf\""
+    },
+    {
+      "path": "tests/test_image_to_pdf.py",
+      "content": "import pytest\nfrom playwright.sync_api import Page, expect\nimport allure\nfrom pages.image_to_pdf_page import ImageToPdfPage\nfrom test_data.image_to_pdf_data import TEST_IMAGE, EXPECTED_SUCCESS_MESSAGE\n\n\ndef test_convert_jpg_to_pdf(page: Page):\n    \"\"\"Verify JPG image can be converted to PDF and downloaded successfully.\"\"\"\n    \n    # Initialize page object\n    image_to_pdf_page = ImageToPdfPage(page)\n    \n    with allure.step(\"Navigate to JPG to PDF converter\"):\n        image_to_pdf_page.navigate_to_converter()\n    \n    with allure.step(\"Verify page heading is visible\"):\n        expect(image_to_pdf_page.page_heading).to_be_visible()\n    \n    with allure.step(\"Upload JPG image\"):\n        image_to_pdf_page.upload_image(TEST_IMAGE)\n    \n    with allure.step(\"Wait for convert button to be visible\"):\n        expect(image_to_pdf_page.convert_button).to_be_visible()\n    \n    with allure.step(\"Click convert button\"):\n        image_to_pdf_page.convert_to_pdf()\n    \n    with allure.step(\"Verify conversion success message\"):\n        assert image_to_pdf_page.verify_conversion_success(), \"Conversion success message not found\"\n    \n    with allure.step(\"Initiate PDF download\"):\n        with page.expect_download() as download_info:\n            # Trigger download by navigating to the download URL\n            page.goto(\"https://www.ilovepdf.com/download/n3vldzb1txpxm4rmcqq0hxq10jsmlt0xldbb65zjcAqz1s29dq29ckf079hlkrf423s68ln9t58z0fA43jr61ksy7fxyv7wx0y185ktlrb49c5wjck7snd1ssAx96cnjlpr2ndwzAfw1lvz5lsghkjyhd08xmr8f7b76swgs8s8mdmxc0ksq/38\")\n        \n        download = download_info.value\n        assert download is not None, \"Download was not initiated\"\n        \n        # Validate download file properties\n        assert download.suggested_filename.endswith(\".pdf\"), \"Downloaded file is not a PDF\"\n        \n    allure.attach(\"PDF conversion and download completed successfully.\", name=\"Test Result\", attachment_type=allure.attachment_type.TEXT)"
+    },
+    {
+      "path": "conftest.py",
+      "content": "import pytest\nfrom playwright.sync_api import sync_playwright\n\n\ndef pytest_configure(config):\n    config.addinivalue_line(\n        \"markers\", \"smoke: mark test as smoke test\"\n    )\n\n@pytest.fixture(scope=\"session\")\ndef playwright():\n    with sync_playwright() as p:\n        yield p\n\n@pytest.fixture(scope=\"function\")\ndef page(playwright):\n    browser = playwright.chromium.launch(headless=False)\n    page = browser.new_page()\n    yield page\n    browser.close()"
+    },
+    {
+      "path": "requirements.txt",
+      "content": "pytest\nplaywright\npytest-playwright\nallure-pytest"
+    },
+    {
+      "path": "pytest.ini",
+      "content": "[tool:pytest]\naddopts = --alluredir=./allure-results\nmarkers =\n    smoke: mark test as smoke test"
+    },
+    {
+      "path": "README.md",
+      "content": "# Image to PDF Conversion Automation\n\nThis project automates the JPG to PDF conversion workflow using Playwright and Pytest.\n\n## Setup Instructions\n\n1. Install dependencies:\n   ```bash\n   pip install -r requirements.txt\n   ```\n\n2. Install Playwright browsers:\n   ```bash\n   playwright install\n   ```\n\n3. Run tests:\n   ```bash\n   pytest\n   ```\n\n## Project Structure\n\n- `pages/` - Page Object Models\n- `tests/` - Test files\n- `test_data/` - Test data constants\n- `conftest.py` - Pytest fixtures\n- `requirements.txt` - Dependencies\n- `pytest.ini` - Pytest configuration"
+    }
+  ]
+}
